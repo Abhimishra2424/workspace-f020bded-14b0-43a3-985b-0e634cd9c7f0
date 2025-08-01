@@ -1,0 +1,54 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+export function middleware(request: NextRequest) {
+  // Get the pathname
+  const { pathname } = request.nextUrl;
+
+  // Define protected routes
+  const protectedRoutes = ['/dashboard', '/projects', '/kanban', '/analytics', '/workshop'];
+  
+  // Define auth routes that should not redirect if user is already logged in
+  const authRoutes = ['/login', '/register'];
+
+  // Check if the current path is a protected route
+  const isProtectedRoute = protectedRoutes.some(route => 
+    pathname.startsWith(route)
+  );
+
+  // Check if the current path is an auth route
+  const isAuthRoute = authRoutes.some(route => 
+    pathname.startsWith(route)
+  );
+
+  // Get the auth token from localStorage (via cookies or headers)
+  // Since we're using localStorage, we need to check for the token in a different way
+  // For now, we'll rely on client-side protection
+  const token = request.cookies.get('auth_token')?.value || 
+                request.headers.get('authorization')?.replace('Bearer ', '');
+
+  // If it's a protected route and no token, redirect to login
+  if (isProtectedRoute && !token) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  // If it's an auth route and user has token, redirect to dashboard
+  if (isAuthRoute && token) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     */
+    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+  ],
+};
